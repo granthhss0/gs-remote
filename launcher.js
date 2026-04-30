@@ -96,11 +96,11 @@ function startServer() {
 }
 
 // ── Start cloudflared and extract the tunnel URL ──────────────────────────────
-function startCloudflared() {
+function startCloudflared(cfBin) {
   return new Promise((resolve, reject) => {
     log('🌐', 'tunnel', `starting cloudflared…`, C.magenta);
 
-    const cf = spawn(CLOUDFLARED, ['tunnel', '--url', 'http://localhost:3000'], {
+    const cf = spawn(cfBin, ['tunnel', '--url', 'http://localhost:3000'], {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -129,14 +129,41 @@ function startCloudflared() {
   });
 }
 
-// ── Check cloudflared is available ───────────────────────────────────────────
-function checkCloudflared() {
+// ── Ensure cloudflared exists, downloading if needed ─────────────────────────
+async function ensureCloudflared() {
   try {
     execSync(`"${CLOUDFLARED}" --version`, { stdio: 'ignore' });
-    return true;
-  } catch {
-    return false;
-  }
+    log('✅', 'cloudflared', 'found', C.green);
+    return CLOUDFLARED;
+  } catch {}
+
+  const dest = path.join(path.dirname(process.execPath), 'cloudflared.exe');
+  const url  = 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe';
+  log('⬇ ', 'cloudflared', 'not found — downloading automatically...', C.yellow);
+
+  await new Promise((resolve, reject) => {
+    function doRequest(reqUrl) {
+      const mod = reqUrl.startsWith('https') ? require('https') : require('http');
+      mod.get(reqUrl, (res) => {
+        if (res.statusCode === 301 || res.statusCode === 302) {
+          return doRequest(res.headers.location);
+        }
+        const file  = fs.createWriteStream(dest);
+        const total = parseInt(res.headers['content-length'] || '0', 10);
+        let dl = 0;
+        res.on('data', chunk => {
+          dl += chunk.length;
+          if (total) process.stdout.write(`\r  ⬇  downloading cloudflared... ${Math.round(dl/total*100)}%   `);
+        });
+        res.pipe(file);
+        file.on('finish', () => { process.stdout.write('\n'); file.close(resolve); });
+      }).on('error', e => { try { fs.unlinkSync(dest); } catch {} reject(e); });
+    }
+    doRequest(url);
+  });
+
+  log('✅', 'cloudflared', `saved to ${dest}`, C.green);
+  return dest;
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────────
@@ -146,15 +173,13 @@ async function main() {
   log('🚀', 'launcher', 'starting…', C.green);
   console.log();
 
-  // Check cloudflared
-  if (!checkCloudflared()) {
-    log('❌', 'cloudflared', 'not found!', C.red);
-    console.log();
-    console.log(`  ${C.yellow}Download cloudflared from:${C.reset}`);
-    console.log(`  ${C.cyan}https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/${C.reset}`);
-    console.log(`  ${C.dim}Place cloudflared.exe in the same folder as this launcher.${C.reset}`);
-    console.log();
-    process.stdin.resume(); // keep window open
+  // Ensure cloudflared is available (downloads if missing)
+  let cfBin;
+  try {
+    cfBin = await ensureCloudflared();
+  } catch (e) {
+    log('❌', 'cloudflared', 'download failed: ' + e.message, C.red);
+    process.stdin.resume();
     return;
   }
 
@@ -167,7 +192,7 @@ async function main() {
   // Start cloudflared
   let tunnelUrl;
   try {
-    const { url } = await startCloudflared();
+    const { url } = await startCloudflared(cfBin);
     tunnelUrl = url;
   } catch (e) {
     log('❌', 'tunnel', e.message, C.red);
