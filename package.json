@@ -6,7 +6,7 @@
   "scripts": {
     "start":     "node launcher.js",
     "server":    "node server/index.js",
-    "build:win": "pkg launcher.js --targets node18-win-x64 --config pkg.config.json --out-path dist --output remote-gaming.exe"
+    "build:win": "pkg launcher.js --targets node18-win-x64 --config pkg.config.json --output dist/remote-gaming.exe"
   },
   "pkg": {
     "assets": [
