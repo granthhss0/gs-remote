@@ -17,7 +17,8 @@ if errorlevel 1 ( echo FAILED: npm install pkg & pause & exit /b 1 )
 echo.
 echo  [3/4] Building exe...
 if not exist dist mkdir dist
-call pkg launcher.js --targets node18-win-x64 --config pkg.config.json --out-path dist --output remote-gaming.exe
+if not exist dist mkdir dist
+call pkg launcher.js --targets node18-win-x64 --config pkg.config.json --output dist\remote-gaming.exe
 if errorlevel 1 ( echo FAILED: pkg build & pause & exit /b 1 )
 
 echo.
