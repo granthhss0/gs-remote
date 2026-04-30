@@ -1,0 +1,26 @@
+{
+  "name": "remote-gaming",
+  "version": "1.0.0",
+  "description": "Stream your PC screen and play from anywhere via Cloudflare tunnel",
+  "main": "launcher.js",
+  "scripts": {
+    "start":     "node launcher.js",
+    "server":    "node server/index.js",
+    "build:win": "pkg launcher.js --targets node18-win-x64 --config pkg.config.json --out-path dist --output remote-gaming.exe"
+  },
+  "pkg": {
+    "assets": [
+      "client/**/*",
+      "server/**/*"
+    ],
+    "targets": ["node18-win-x64"],
+    "outputPath": "dist"
+  },
+  "dependencies": {
+    "@nut-tree-fork/nut-js": "^4.2.6",
+    "ws": "^8.17.0"
+  },
+  "devDependencies": {
+    "pkg": "^5.8.1"
+  }
+}

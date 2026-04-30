@@ -1,0 +1,11 @@
+{
+  "assets": [
+    "client/**/*",
+    "server/**/*",
+    "node_modules/ws/**/*",
+    "node_modules/@nut-tree-fork/**/*"
+  ],
+  "scripts": [
+    "server/**/*.js"
+  ]
+}
